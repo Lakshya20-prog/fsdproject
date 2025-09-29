@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Assignment Helper — College Chatbot</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet"/>
+</head>
+<body class="bg-light">
+
+<div class="container py-5">
+
+  <!-- Selection Section -->
+  <div class="card shadow mb-4">
+    <div class="card-body">
+      <h2 class="card-title text-primary">Assignment Quiz Generator</h2>
+
+      <!-- Subject Dropdown -->
+      <div class="mb-3">
+        <label for="subject" class="form-label"><strong>Select Subject</strong></label>
+        <select id="subject" class="form-select" onchange="loadTopics()">
+          <option value="">-- Select Subject --</option>
+          <option value="Data Algorithm">Data Algorithm</option>
+          <option value="Java">Java</option>
+          <option value="Python">Python</option>
+          <option value="C++">C++</option>
+          <option value="DBMS">DBMS</option>
+        </select>
+      </div>
+
+      <!-- Topic Dropdown -->
+      <div class="mb-3">
+        <label for="topic" class="form-label"><strong>Select Topic</strong></label>
+        <select id="topic" class="form-select">
+          <option value="">-- Select Topic --</option>
+        </select>
+      </div>
+
+      <!-- Generate Button -->
+      <button class="btn btn-success" onclick="generateQuiz()">Generate Quiz</button>
+    </div>
+  </div>
+
+  <!-- Quiz Section -->
+  <div id="quizSection" class="card shadow" style="display:none;">
+    <div class="card-body">
+      <h4 class="card-title mb-3">Generated Quiz</h4>
+
+      <!-- 1 Mark Questions -->
+      <div class="mb-4">
+        <h5 class="text-primary">Part A: 1 Mark Questions</h5>
+        <div id="oneMark"></div>
+      </div>
+
+      <!-- Multiple Choice -->
+      <div class="mb-4">
+        <h5 class="text-primary">Part B: Multiple Choice Questions</h5>
+        <form id="mcqForm">
+          <div id="mcq"></div>
+        </form>
+      </div>
+
+      <!-- 4–5 Mark Questions -->
+      <div class="mb-4">
+        <h5 class="text-primary">Part C: 4–5 Mark Questions</h5>
+        <div id="longQ"></div>
+      </div>
+
+      <!-- Submit Button -->
+      <button class="btn btn-primary" onclick="checkAnswers()">Submit Quiz</button>
+      <div id="result" class="mt-4 alert alert-info" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Subject -> Topics mapping
+const topics = {
+  "Data Algorithm": ["Arrays", "Sorting", "Searching", "Graphs"],
+  "Java": ["OOP Concepts", "Exception Handling", "Collections"],
+  "Python": ["Data Types", "Functions", "Modules"],
+  "C++": ["Pointers", "Classes", "STL"],
+  "DBMS": ["Normalization", "SQL Queries", "Transactions"]
+};
+
+// Questions bank
+const questionBank = {
+  "Data Algorithm": {
+    "Arrays": {
+      oneMark: [
+        "Define an array.",
+        "What is the time complexity of accessing an element by index?"
+      ],
+      mcq: [
+        {
+          q: "Which is a drawback of arrays?",
+          options: ["Random access", "Fixed size", "Cache friendliness", "Sequential storage"],
+          ans: "Fixed size"
+        },
+        {
+          q: "Which algorithm is best for searching in a sorted array?",
+          options: ["Linear Search", "Jump Search", "Binary Search", "Interpolation Search"],
+          ans: "Binary Search"
+        }
+      ],
+      long: [
+        "Explain the difference between arrays and linked lists with examples.",
+        "Write an algorithm to reverse an array in place and analyze its time complexity."
+      ]
+    }
+  },
+  "Java": {
+    "OOP Concepts": {
+      oneMark: ["Define encapsulation.", "What is polymorphism in Java?"],
+      mcq: [
+        {
+          q: "Which keyword is used for inheritance in Java?",
+          options: ["this", "super", "extends", "implements"],
+          ans: "extends"
+        }
+      ],
+      long: [
+        "Explain abstraction in Java with a program example.",
+        "Discuss the difference between method overloading and overriding."
+      ]
+    }
+  }
+  // Expand with Python, C++, DBMS if needed...
+};
+
+// Load topics dynamically
+function loadTopics() {
+  let subject = document.getElementById("subject").value;
+  let topicDropdown = document.getElementById("topic");
+  topicDropdown.innerHTML = "<option value=''>-- Select Topic --</option>";
+  if (topics[subject]) {
+    topics[subject].forEach(t => {
+      let opt = document.createElement("option");
+      opt.value = t;
+      opt.textContent = t;
+      topicDropdown.appendChild(opt);
+    });
+  }
+}
+
+// Generate quiz based on subject + topic
+function generateQuiz() {
+  let subject = document.getElementById("subject").value;
+  let topic = document.getElementById("topic").value;
+  if (!subject || !topic) {
+    alert("Please select both subject and topic!");
+    return;
+  }
+
+  let data = questionBank[subject] && questionBank[subject][topic];
+  if (!data) {
+    alert("No quiz available for this topic yet!");
+    return;
+  }
+
+  // Fill 1 mark questions
+  let oneMarkDiv = document.getElementById("oneMark");
+  oneMarkDiv.innerHTML = "";
+  data.oneMark.forEach((q, i) => {
+    oneMarkDiv.innerHTML += `
+      <div class="card mb-2 shadow-sm">
+        <div class="card-body">
+          <p><strong>Q${i+1}:</strong> ${q}</p>
+          <input type="text" class="form-control" placeholder="Your answer" id="oneMark${i}">
+        </div>
+      </div>`;
+  });
+
+  // Fill MCQs
+  let mcqDiv = document.getElementById("mcq");
+  mcqDiv.innerHTML = "";
+  data.mcq.forEach((item, i) => {
+    mcqDiv.innerHTML += `
+      <div class="card mb-2 shadow-sm">
+        <div class="card-body">
+          <p><strong>Q${i+1}:</strong> ${item.q}</p>
+          ${item.options.map(opt => `
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="mcq${i}" value="${opt}">
+              <label class="form-check-label">${opt}</label>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  });
+
+  // Fill long answer questions
+  let longDiv = document.getElementById("longQ");
+  longDiv.innerHTML = "";
+  data.long.forEach((q, i) => {
+    longDiv.innerHTML += `
+      <div class="card mb-2 shadow-sm">
+        <div class="card-body">
+          <p><strong>Q${i+1}:</strong> ${q}</p>
+          <textarea class="form-control" rows="4" placeholder="Write your answer here" id="long${i}"></textarea>
+        </div>
+      </div>`;
+  });
+
+  document.getElementById("quizSection").style.display = "block";
+}
+
+// Check MCQ answers
+function checkAnswers() {
+  let subject = document.getElementById("subject").value;
+  let topic = document.getElementById("topic").value;
+  let data = questionBank[subject][topic];
+
+  let score = 0;
+  data.mcq.forEach((item, i) => {
+    let ans = document.querySelector(`input[name="mcq${i}"]:checked`);
+    if (ans && ans.value === item.ans) score++;
+  });
+
+  let resultDiv = document.getElementById("result");
+  resultDiv.style.display = "block";
+  resultDiv.innerHTML = `
+    <h5>Results:</h5>
+    <p><strong>MCQ Score:</strong> ${score} / ${data.mcq.length}</p>
+    <p><strong>Note:</strong> 1 mark and long-answer questions need manual checking.</p>
+  `;
+}
+</script>
+
+</body>
+</html>
